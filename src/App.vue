@@ -1,16 +1,30 @@
 <template>
   <div class="app">
-    <div class="sky" aria-hidden="true">
+    <div class="scene" aria-hidden="true">
       <span v-for="s in stars" :key="s.i" class="star" :style="s.style"></span>
       <div class="moon"></div>
+      <div class="hill far"></div>
+      <div class="hill near"></div>
+      <span v-for="b in bokeh" :key="b.i" class="bokeh" :style="b.style"></span>
+      <div class="rain"></div>
+      <div class="rain back"></div>
+      <div class="eaves"><span v-for="d in 7" :key="d" class="drip" :style="{ left: `${d * 13 - 4}%`, animationDelay: `${(d * 0.73) % 3}s` }"></span></div>
+      <div class="lantern"><div class="flame"></div></div>
+      <div class="deck"></div>
     </div>
-    <div class="porch" aria-hidden="true">
-      <div class="lamp"><div class="glow"></div></div>
-      <div class="floor"></div>
-    </div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header v-if="screen !== 'name'" class="hud">
+      <span class="clock">{{ clock }}</span>
+      <span class="dot">·</span>
+      <span>비 오는 밤</span>
+      <button class="sound" :aria-pressed="rainOn" @click="toggleRain">{{ rainOn ? '♪ 빗소리 끄기' : '♪ 빗소리 켜기' }}</button>
+    </header>
 
     <!-- 이름 정하기 -->
     <section v-if="screen === 'name'" class="panel center">
+      <p class="tag">rainy porch · lo-fi talks</p>
       <h1>돌의 집 툇마루</h1>
       <p class="dim">돌의 집 옆 오두막으로 이사 왔습니다.<br>밤이 되면 뒷마당 툇마루에서 이웃과 이야기할 수 있습니다.</p>
       <form @submit.prevent="startGame">
@@ -22,6 +36,7 @@
 
     <!-- 누구와 이야기할까 -->
     <section v-else-if="screen === 'pick'" class="panel center">
+      <p class="tag">tonight on the porch</p>
       <p class="night">밤의 툇마루</p>
       <p class="dim">누구와 이야기할까요?</p>
       <div class="pick">
@@ -94,6 +109,7 @@
 
 <script>
 import charData from '../data/characters.json'
+import { startRain, stopRain } from './rain.js'
 import { newSave, requestBody, addExchange, fallbackReply, greeting, loadSave, writeSave, clearSave } from './engine.js'
 
 const characters = charData.characters
@@ -117,9 +133,16 @@ export default {
       showLog: false,
       shown: '',
       timer: null,
-      stars: Array.from({ length: 60 }, (_, i) => ({
+      rainOn: false,
+      clock: '',
+      clockTimer: null,
+      bokeh: Array.from({ length: 9 }, (_, i) => ({
         i,
-        style: { left: `${(i * 37.3) % 100}%`, top: `${(i * 53.7) % 55}%`, animationDelay: `${(i % 7) * 0.6}s`, opacity: 0.3 + ((i * 13) % 7) / 10 },
+        style: { left: `${(i * 41.7) % 100}%`, top: `${58 + ((i * 17) % 22)}%`, width: `${10 + (i * 7) % 26}px`, height: `${10 + (i * 7) % 26}px`, animationDelay: `${i * 1.3}s` },
+      })),
+      stars: Array.from({ length: 40 }, (_, i) => ({
+        i,
+        style: { left: `${(i * 37.3) % 100}%`, top: `${4 + (i * 53.7) % 38}%`, animationDelay: `${(i % 7) * 0.6}s`, opacity: 0.3 + ((i * 13) % 7) / 10 },
       })),
     }
   },
@@ -130,7 +153,17 @@ export default {
     },
     isAct() { return /^\(.*\)$/.test(this.reply.line) },
   },
+  mounted() {
+    const tick = () => { this.clock = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' }).format(new Date()) }
+    tick()
+    this.clockTimer = setInterval(tick, 15000)
+  },
+  unmounted() { clearInterval(this.clockTimer); stopRain() },
   methods: {
+    toggleRain() {
+      this.rainOn = !this.rainOn
+      this.rainOn ? startRain() : stopRain()
+    },
     shortOf(id) { return characters.find((c) => c.id === id)?.short ?? id },
     colorOf(id) { return characters.find((c) => c.id === id)?.color ?? '#ccc' },
     josa(word, withB, withoutB) {
