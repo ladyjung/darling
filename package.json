@@ -1,0 +1,19 @@
+{
+  "name": "darling",
+  "private": true,
+  "version": "0.1.0",
+  "description": "돌의 집 툇마루 — 밤마다 한 사람과 1:1로 이야기하는 개인용 웹게임",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "vite": "^6.4.6",
+    "vue": "^3.5.47"
+  }
+}

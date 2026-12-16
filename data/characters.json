@@ -1,0 +1,27 @@
+{
+  "_note": "대화할 수 있는 사람들(키체, 테이). portrait 는 public/portraits/{id}.png, 표정은 {id}-{face}.png (excited sleepy grumpy lonely bored).",
+  "characters": [
+    {
+      "id": "khice",
+      "name": "키체 레부",
+      "short": "키체",
+      "color": "#7fc8b8",
+      "intro": "돌의 집에 사는 음유시인. 먹는 걸 좋아한다."
+    },
+    {
+      "id": "tei",
+      "name": "테이",
+      "short": "테이",
+      "color": "#9aa8d8",
+      "intro": "키체의 남편인 용기사. 말이 거의 없다."
+    }
+  ],
+  "faces": [
+    "base",
+    "excited",
+    "sleepy",
+    "grumpy",
+    "lonely",
+    "bored"
+  ]
+}
