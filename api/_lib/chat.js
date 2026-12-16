@@ -1,10 +1,11 @@
-// AI 대화 (Gemini) — 요청 검사 · 프롬프트 만들기 · 응답 꺼내기. 네트워크를 모르는 순수 함수만 둔다 (테스트용).
+// AI 대화 — 요청 검사 · 프롬프트 만들기 · 응답 꺼내기 (Claude 와 Gemini 공통). 네트워크를 모르는 순수 함수만 둔다 (테스트용).
 // 화면은 "누구와 · 내 이름 · 최근 대화 · 기억 · 방금 한 말" 만 보낸다. 캐릭터 설정은 여기서 data/voices.json 으로 붙인다.
 
 // Google Gemini API 무료 등급. GEMINI_MODEL 환경 변수로 바꿀 수 있다
 export const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
+export const CLAUDE_MODEL = 'claude-haiku-5-5'
 export const FACES = ['base', 'excited', 'sleepy', 'grumpy', 'lonely', 'bored']
-export const MAX_INPUT = 200 // 내가 한 번에 쓸 수 있는 글자
+export const MAX_INPUT = 140 // 내가 한 번에 쓸 수 있는 글자 (한국어 트윗 한 개)
 export const MAX_LINE = 90 // 캐릭터 대사 한 번 길이
 export const MAX_HISTORY = 16 // 프롬프트에 붙이는 최근 말 수
 export const MAX_MEMOS = 20 // 캐릭터가 기억하는 것 개수
@@ -30,7 +31,7 @@ export function readRequest(body, voices) {
   return { who, name, text, history, memos, talks }
 }
 
-/** → { system, contents } (Gemini 형식) */
+/** → { system, turns: [{ me, text }] } — 마지막은 방금 한 말 */
 export function buildPrompt(req, voices) {
   const v = voices.characters[req.who]
   const short = v.who.split('.')[0]
@@ -51,14 +52,10 @@ export function buildPrompt(req, voices) {
     ].join('\n'),
   ].filter(Boolean).join('\n\n')
 
-  const contents = req.history.map((h) => ({
-    role: h.me ? 'user' : 'model',
-    parts: [{ text: h.me ? h.text : JSON.stringify({ face: 'base', line: h.text, memo: '' }) }],
-  }))
-  contents.push({ role: 'user', parts: [{ text: req.text }] })
-  // Gemini 는 user 로 시작해야 한다
-  while (contents.length && contents[0].role !== 'user') contents.shift()
-  return { system, contents }
+  const turns = [...req.history, { me: true, text: req.text }]
+  // 대화는 내 말로 시작해야 한다
+  while (turns.length && !turns[0].me) turns.shift()
+  return { system, turns }
 }
 
 export const REPLY_SCHEMA = {
@@ -71,8 +68,12 @@ export const REPLY_SCHEMA = {
   required: ['face', 'line'],
 }
 
+// 캐릭터가 지난번에 한 말은 대답 형식(JSON) 그대로 보여 줘야 모델이 형식을 따라 한다
+const asReply = (text) => JSON.stringify({ face: 'base', line: text, memo: '' })
+
 /** generateContent 요청 → { url, init }. 키는 헤더로만 보낸다 */
-export function geminiRequest({ system, contents }, { key, model = DEFAULT_MODEL }) {
+export function geminiRequest({ system, turns }, { key, model = DEFAULT_MODEL }) {
+  const contents = turns.map((t) => ({ role: t.me ? 'user' : 'model', parts: [{ text: t.me ? t.text : asReply(t.text) }] }))
   return {
     url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     init: {
@@ -92,6 +93,35 @@ export function readGemini(res) {
   const cand = res?.candidates?.[0]
   if (!cand || cand.finishReason !== 'STOP') return null
   return readReplyText((cand.content?.parts ?? []).map((p) => p.text ?? '').join(''))
+}
+
+/** Claude Messages API 요청 본문 */
+export function claudeRequest({ system, turns }, { model = CLAUDE_MODEL } = {}) {
+  return {
+    model,
+    max_tokens: 2000,
+    system,
+    // 생각은 짧게: 대사 한 줄이면 된다
+    output_config: {
+      effort: 'low',
+      format: {
+        type: 'json_schema',
+        schema: {
+          type: 'object',
+          properties: { face: { type: 'string', enum: FACES }, line: { type: 'string' }, memo: { type: 'string' } },
+          required: ['face', 'line', 'memo'],
+          additionalProperties: false,
+        },
+      },
+    },
+    messages: turns.map((t) => ({ role: t.me ? 'user' : 'assistant', content: t.me ? t.text : asReply(t.text) })),
+  }
+}
+
+/** Claude 응답 → { face, line, memo } | null */
+export function readClaude(res) {
+  if (res?.stop_reason !== 'end_turn') return null
+  return readReplyText((res.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(''))
 }
 
 export function readReplyText(text) {

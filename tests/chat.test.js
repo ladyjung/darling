@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { readRequest, buildPrompt, readReplyText, MAX_LINE } from '../api/_lib/chat.js'
+import { readRequest, buildPrompt, readReplyText, claudeRequest, geminiRequest, MAX_LINE } from '../api/_lib/chat.js'
 import { POST } from '../api/chat.js'
 import { newSave, requestBody, addExchange, greeting } from '../src/engine.js'
 
@@ -13,14 +13,21 @@ test('요청 검사', () => {
   assert.ok(readRequest({ who: 'momo', name: '마', text: 'hi' }, voices).error)
   assert.ok(readRequest({ who: 'tei', name: '', text: 'hi' }, voices).error)
   const r = readRequest({ who: 'tei', name: '마', text: 'x'.repeat(500), history: [{ me: false, text: '…' }] }, voices)
-  assert.equal(r.text.length, 200)
+  assert.equal(r.text.length, 140)
 })
 
 test('프롬프트는 user 로 시작하고 방금 한 말로 끝난다', () => {
   const r = readRequest({ who: 'khice', name: '마', text: '배고파', history: [{ me: false, text: '왔구나' }, { me: true, text: '응' }, { me: false, text: '앉아' }], memos: ['고양이를 키운다'] }, voices)
-  const { system, contents } = buildPrompt(r, voices)
+  const prompt = buildPrompt(r, voices)
+  const { system } = prompt
+  const contents = JSON.parse(geminiRequest(prompt, { key: 'k' }).init.body).contents
   assert.equal(contents[0].role, 'user')
   assert.equal(contents.at(-1).parts[0].text, '배고파')
+  const c = claudeRequest(prompt)
+  assert.equal(c.model, 'claude-haiku-5-5')
+  assert.equal(c.messages[0].role, 'user')
+  assert.equal(c.messages[1].role, 'assistant')
+  assert.equal(c.messages.at(-1).content, '배고파')
   assert.match(system, /고양이를 키운다/)
   assert.match(system, /키체/)
 })
@@ -51,4 +58,16 @@ test('저장: 주고받기, 기억, 첫인사', () => {
   assert.deepEqual(s.memos.khice, ['고양이를 키운다'])
   assert.equal(requestBody(s, 'khice', '또').history.length, 4)
   assert.match(greeting(s, 'khice').line, /마, 왔구나/)
+})
+
+test('서버 함수: ANTHROPIC_API_KEY 가 있으면 Claude 를 쓴다', async () => {
+  const req = () => new Request('http://x/api/chat', { method: 'POST', body: JSON.stringify({ who: 'khice', name: '마', text: '안녕' }) })
+  let sent = null
+  const makeClient = () => ({ messages: { create: async (body) => { sent = body; return { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"face":"base","line":"왔구나.","memo":""}' }] } } } })
+  const res = await POST(req(), { env: { ANTHROPIC_API_KEY: 'a', GEMINI_API_KEY: 'g' }, makeClient, fetchImpl: () => { throw new Error('gemini 부르면 안 됨') } })
+  assert.equal(res.status, 200)
+  assert.equal((await res.json()).line, '왔구나.')
+  assert.equal(sent.output_config.effort, 'low')
+  const refused = () => ({ messages: { create: async () => ({ stop_reason: 'refusal', content: [] }) } })
+  assert.equal((await POST(req(), { env: { ANTHROPIC_API_KEY: 'a' }, makeClient: refused })).status, 204)
 })

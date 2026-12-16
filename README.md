@@ -1,13 +1,13 @@
 # 돌의 집 툇마루 (darling)
 
 멈무의 어항 파생 앱. 밤의 툇마루에서 키체, 테이와 1:1로 이야기한다.
-내가 쓴 말에 AI(Google Gemini 무료 등급)가 캐릭터 말투로 짧은 대사 한두 줄만 돌려준다.
+내가 쓴 말(140자까지)에 AI(Claude Haiku 5.5 또는 Gemini)가 캐릭터 말투로 짧은 대사 한두 줄만 돌려준다.
 
 ## 실행
 
 ```
 npm install
-echo "GEMINI_API_KEY=발급받은키" > .env.local   # 없으면 캐릭터가 행동으로만 대답한다
+echo "ANTHROPIC_API_KEY=발급받은키" > .env.local   # 또는 GEMINI_API_KEY. 둘 다 없으면 캐릭터가 행동으로만 대답한다
 npm run dev
 npm test
 ```
@@ -15,7 +15,10 @@ npm test
 ## 배포 (Vercel)
 
 - 이 레포를 Vercel 프로젝트로 연결하면 `api/chat.js` 가 서버리스 함수 `/api/chat` 으로 올라간다.
-- 환경 변수: `GEMINI_API_KEY` (필수), `GEMINI_MODEL` (선택, 기본 gemini-3.1-flash-lite), `CHAT_DAILY_CAP` (선택, 기본 300).
+- 환경 변수 (키는 둘 중 하나):
+  - `ANTHROPIC_API_KEY` 가 있으면 Claude 를 쓴다. `CLAUDE_MODEL` (선택, 기본 claude-haiku-5-5)
+  - 없으면 `GEMINI_API_KEY` 로 Gemini 를 쓴다. `GEMINI_MODEL` (선택, 기본 gemini-3.1-flash-lite)
+  - `CHAT_DAILY_CAP` (선택, 기본 300): 서버 인스턴스 하나가 하루에 부르는 최대 횟수
 
 ## 파일
 

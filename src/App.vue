@@ -73,6 +73,7 @@
       <form class="say" @submit.prevent="send">
         <input ref="input" v-model="draft" :maxlength="MAX_INPUT" :placeholder="`${shortOf(who)}에게 말 걸기`" :disabled="waiting" autocomplete="off" enterkeyhint="send">
         <button class="btn" type="submit" :disabled="waiting || !draft.trim()">말하기</button>
+        <span :class="['count', { full: draft.length >= MAX_INPUT }]">{{ draft.length }}/{{ MAX_INPUT }}</span>
       </form>
     </section>
 
@@ -114,7 +115,7 @@ import { newSave, requestBody, addExchange, fallbackReply, greeting, loadSave, w
 
 const characters = charData.characters
 const TYPE_MS = 30
-const MAX_INPUT = 200
+const MAX_INPUT = 140 // 한국어 트윗 한 개 (서버도 같은 길이로 자른다)
 
 export default {
   data() {
