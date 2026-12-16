@@ -15,7 +15,7 @@ npm test
 ## 배포 (Vercel)
 
 - 이 레포를 Vercel 프로젝트로 연결하면 `api/chat.js` 가 서버리스 함수 `/api/chat` 으로 올라간다.
-- 환경 변수: `GEMINI_API_KEY` (필수), `GEMINI_MODEL` (선택, 기본 gemini-3.5-flash-lite), `CHAT_DAILY_CAP` (선택, 기본 300).
+- 환경 변수: `GEMINI_API_KEY` (필수), `GEMINI_MODEL` (선택, 기본 gemini-3.1-flash-lite), `CHAT_DAILY_CAP` (선택, 기본 300).
 
 ## 파일
 

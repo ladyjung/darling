@@ -2,7 +2,7 @@
 // 화면은 "누구와 · 내 이름 · 최근 대화 · 기억 · 방금 한 말" 만 보낸다. 캐릭터 설정은 여기서 data/voices.json 으로 붙인다.
 
 // Google Gemini API 무료 등급. GEMINI_MODEL 환경 변수로 바꿀 수 있다
-export const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+export const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
 export const FACES = ['base', 'excited', 'sleepy', 'grumpy', 'lonely', 'bored']
 export const MAX_INPUT = 200 // 내가 한 번에 쓸 수 있는 글자
 export const MAX_LINE = 90 // 캐릭터 대사 한 번 길이
