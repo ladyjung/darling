@@ -1,115 +1,103 @@
 <template>
-  <div class="app">
-    <div class="scene" aria-hidden="true">
-      <span v-for="s in stars" :key="s.i" class="star" :style="s.style"></span>
-      <div class="moon"></div>
-      <div class="hill far"></div>
-      <div class="hill near"></div>
-      <span v-for="b in bokeh" :key="b.i" class="bokeh" :style="b.style"></span>
-      <div class="rain"></div>
-      <div class="rain back"></div>
-      <div class="eaves"><span v-for="d in 7" :key="d" class="drip" :style="{ left: `${d * 13 - 4}%`, animationDelay: `${(d * 0.73) % 3}s` }"></span></div>
-      <div class="lantern"><div class="flame"></div></div>
-      <div class="deck"></div>
-    </div>
-    <div class="grain" aria-hidden="true"></div>
-    <div class="vignette" aria-hidden="true"></div>
+  <div :class="['app', `on-${screen}`]" :style="who && screen === 'chat' ? { '--accent': colorOf(who) } : null">
+    <PorchScene />
+    <div class="shade" aria-hidden="true"></div>
 
-    <header v-if="screen !== 'name'" class="hud">
-      <span class="clock">{{ clock }}</span>
-      <span class="dot">·</span>
-      <span>비 오는 밤</span>
-      <button class="sound" :aria-pressed="rainOn" @click="toggleRain">{{ rainOn ? '♪ 빗소리 끄기' : '♪ 빗소리 켜기' }}</button>
+    <header v-if="screen !== 'name'" class="bar">
+      <button v-if="screen !== 'pick'" class="text" @click="screen = 'pick'">돌아가기</button>
+      <span v-else class="clock">{{ clock }}</span>
+      <span class="gap"></span>
+      <button v-if="screen === 'chat'" class="text" :aria-pressed="showLog" @click="showLog = !showLog">{{ showLog ? '기록 닫기' : '지난 이야기' }}</button>
+      <button class="text" :aria-pressed="rainOn" @click="toggleRain">{{ rainOn ? '빗소리 끄기' : '빗소리 켜기' }}</button>
     </header>
 
     <!-- 이름 정하기 -->
-    <section v-if="screen === 'name'" class="panel center">
-      <p class="tag">rainy porch · lo-fi talks</p>
+    <main v-if="screen === 'name'" class="title">
       <h1>돌의 집 툇마루</h1>
-      <p class="dim">돌의 집 옆 오두막으로 이사 왔습니다.<br>밤이 되면 뒷마당 툇마루에서 이웃과 이야기할 수 있습니다.</p>
-      <form @submit.prevent="startGame">
-        <label for="nm">이름</label>
-        <input id="nm" v-model.trim="nameInput" maxlength="8" placeholder="불릴 이름" autocomplete="off" required>
-        <button class="btn" type="submit" :disabled="!nameInput">이 이름으로</button>
+      <p>옆 오두막으로 이사 온 첫날 밤입니다.<br>이웃에게 뭐라고 불리고 싶으세요?</p>
+      <form class="field" @submit.prevent="startGame">
+        <input v-model.trim="nameInput" maxlength="8" placeholder="이름" aria-label="이름" autocomplete="off" required>
+        <button class="go" type="submit" :disabled="!nameInput">툇마루로 가기</button>
       </form>
-    </section>
+    </main>
 
     <!-- 누구와 이야기할까 -->
-    <section v-else-if="screen === 'pick'" class="panel center">
-      <p class="tag">tonight on the porch</p>
-      <p class="night">밤의 툇마루</p>
-      <p class="dim">누구와 이야기할까요?</p>
-      <div class="pick">
-        <button v-for="c in characters" :key="c.id" class="who-card" :style="{ '--accent': c.color }" @click="openChat(c.id)">
-          <img :src="`portraits/${c.id}.png`" alt="" draggable="false">
-          <span class="pname">{{ c.short }}</span>
-          <span class="dim small">{{ save.talks[c.id] ? `${save.talks[c.id]}번 이야기함` : '처음 만남' }}</span>
+    <main v-else-if="screen === 'pick'" class="pick">
+      <div class="people">
+        <button v-for="c in characters" :key="c.id" class="person" :style="{ '--accent': c.color }" @click="openChat(c.id)">
+          <img :class="`bust-${c.id}`" :src="`portraits/${c.id}.png`" alt="" draggable="false">
+          <span class="name">{{ c.short }}</span>
+          <span class="met">{{ save.talks[c.id] ? `${save.talks[c.id]}번 이야기함` : '처음 만나는 이웃' }}</span>
         </button>
       </div>
-      <div class="row">
-        <button class="link" @click="screen = 'book'">수첩</button>
-        <button class="link" @click="nameInput = save.name; screen = 'settings'">설정</button>
-      </div>
-    </section>
+      <h1>누구 옆에 앉을까요?</h1>
+      <nav>
+        <button class="text" @click="screen = 'book'">수첩</button>
+        <button class="text" @click="nameInput = save.name; screen = 'settings'">설정</button>
+      </nav>
+    </main>
 
     <!-- 대화 -->
-    <section v-else-if="screen === 'chat'" class="talk">
-      <div class="top">
-        <button class="link" @click="screen = 'pick'">← 돌아가기</button>
-        <button class="link" @click="showLog = !showLog">{{ showLog ? '기록 닫기' : '대화 기록' }}</button>
-      </div>
+    <main v-else-if="screen === 'chat'" class="talk">
       <div v-if="showLog" ref="log" class="log">
-        <p v-for="(m, i) in save.log[who]" :key="i" :class="['msg', m.me ? 'me' : 'them']">
-          <b>{{ m.me ? save.name : shortOf(who) }}</b> {{ m.text }}
+        <p v-for="(m, i) in save.log[who]" :key="i" :class="{ me: m.me }">
+          <b>{{ m.me ? save.name : shortOf(who) }}</b>{{ m.text }}
         </p>
-        <p v-if="!save.log[who].length" class="dim">아직 나눈 이야기가 없습니다.</p>
+        <p v-if="!save.log[who].length" class="empty">아직 나눈 이야기가 없습니다. 먼저 말을 걸어 보세요.</p>
       </div>
-      <img v-else class="portrait" :src="portraitSrc" :alt="shortOf(who)" draggable="false">
-      <div class="box" :style="{ '--accent': colorOf(who) }" @click="skipType">
-        <p v-if="lastMine" class="mine">{{ save.name }}: {{ lastMine }}</p>
-        <p class="who">{{ shortOf(who) }}</p>
-        <p :class="['line', { act: isAct }]">{{ waiting ? '…' : shown }}</p>
+      <img v-else :class="['portrait', `bust-${who}`]" :src="portraitSrc" :alt="shortOf(who)" draggable="false">
+      <div class="words">
+        <div class="speech" @click="skipType">
+          <h2 class="name">{{ shortOf(who) }}</h2>
+          <p :class="['line', { act: isAct }]" aria-live="polite">{{ waiting ? '…' : shown }}</p>
+        </div>
+        <p class="mine">{{ lastMine ? `${save.name}: ${lastMine}` : '' }}</p>
+        <form class="field" @submit.prevent="send">
+          <input ref="input" v-model="draft" :maxlength="MAX_INPUT" :placeholder="`${shortOf(who)}에게 말 걸기`" :aria-label="`${shortOf(who)}에게 할 말`" :disabled="waiting" autocomplete="off" enterkeyhint="send">
+          <span v-if="draft" :class="['count', { full: draft.length >= MAX_INPUT }]">{{ draft.length }}/{{ MAX_INPUT }}</span>
+          <button class="go" type="submit" :disabled="waiting || !draft.trim()">말하기</button>
+        </form>
       </div>
-      <form class="say" @submit.prevent="send">
-        <input ref="input" v-model="draft" :maxlength="MAX_INPUT" :placeholder="`${shortOf(who)}에게 말 걸기`" :disabled="waiting" autocomplete="off" enterkeyhint="send">
-        <button class="btn" type="submit" :disabled="waiting || !draft.trim()">말하기</button>
-        <span :class="['count', { full: draft.length >= MAX_INPUT }]">{{ draft.length }}/{{ MAX_INPUT }}</span>
-      </form>
-    </section>
+    </main>
 
     <!-- 수첩 -->
-    <section v-else-if="screen === 'book'" class="panel book">
-      <h2>{{ save.name }}의 수첩</h2>
-      <div v-for="c in characters" :key="c.id" class="person" :style="{ '--accent': c.color }">
-        <img :src="`portraits/${c.id}.png`" alt="" class="mini">
+    <main v-else-if="screen === 'book'" class="page">
+      <h1>{{ save.name }}의 수첩</h1>
+      <section v-for="c in characters" :key="c.id" class="note" :style="{ '--accent': c.color }">
+        <img :src="`portraits/${c.id}.png`" alt="" draggable="false">
         <div>
-          <p class="pname">{{ c.short }} <span class="dim small">{{ save.talks[c.id] }}번 이야기함</span></p>
-          <p class="dim small">{{ c.short }}{{ josa(c.short, '이', '가') }} 나에 대해 기억하는 것</p>
+          <h2 class="name">{{ c.short }}</h2>
+          <p class="met">{{ c.short }}{{ josa(c.short, '이', '가') }} 나에 대해 기억하는 것</p>
           <ul>
-            <li v-for="(m, i) in save.memos[c.id]" :key="i">{{ m }} <button class="x" :aria-label="`${m} 지우기`" @click="forget(c.id, i)">×</button></li>
-            <li v-if="!save.memos[c.id].length" class="dim">아직 없습니다.</li>
+            <li v-for="(m, i) in save.memos[c.id]" :key="i">{{ m }}<button class="text" :aria-label="`${m} 지우기`" @click="forget(c.id, i)">지우기</button></li>
+            <li v-if="!save.memos[c.id].length" class="empty">아직 없습니다. 이야기를 나누면 여기에 적힙니다.</li>
           </ul>
         </div>
-      </div>
-      <button class="btn" @click="screen = 'pick'">돌아가기</button>
-    </section>
+      </section>
+    </main>
 
     <!-- 설정 -->
-    <section v-else-if="screen === 'settings'" class="panel center">
-      <h2>설정</h2>
-      <form @submit.prevent="rename">
-        <label for="rn">이름 바꾸기</label>
-        <input id="rn" v-model.trim="nameInput" maxlength="8" autocomplete="off" required>
-        <button class="btn" type="submit" :disabled="!nameInput">바꾸기</button>
+    <main v-else-if="screen === 'settings'" class="page">
+      <h1>설정</h1>
+      <form class="field" @submit.prevent="rename">
+        <input v-model.trim="nameInput" maxlength="8" aria-label="이름" autocomplete="off" required>
+        <button class="go" type="submit" :disabled="!nameInput">이름 바꾸기</button>
       </form>
-      <button class="link danger" @click="resetAll">처음부터 다시 하기 (기록이 모두 지워집니다)</button>
-      <button class="btn" @click="screen = 'pick'">돌아가기</button>
-    </section>
+      <div class="reset">
+        <button v-if="!sure" class="text" @click="sure = true">처음부터 다시 하기</button>
+        <template v-else>
+          <p>이름, 대화, 수첩이 모두 지워집니다.</p>
+          <button class="text danger" @click="resetAll">모두 지우기</button>
+          <button class="text" @click="sure = false">그만두기</button>
+        </template>
+      </div>
+    </main>
   </div>
 </template>
 
 <script>
 import charData from '../data/characters.json'
+import PorchScene from './PorchScene.vue'
 import { startRain, stopRain } from './rain.js'
 import { newSave, requestBody, addExchange, fallbackReply, greeting, loadSave, writeSave, clearSave } from './engine.js'
 
@@ -118,6 +106,7 @@ const TYPE_MS = 30
 const MAX_INPUT = 140 // 한국어 트윗 한 개 (서버도 같은 길이로 자른다)
 
 export default {
+  components: { PorchScene },
   data() {
     const save = loadSave()
     return {
@@ -137,14 +126,7 @@ export default {
       rainOn: false,
       clock: '',
       clockTimer: null,
-      bokeh: Array.from({ length: 9 }, (_, i) => ({
-        i,
-        style: { left: `${(i * 41.7) % 100}%`, top: `${58 + ((i * 17) % 22)}%`, width: `${10 + (i * 7) % 26}px`, height: `${10 + (i * 7) % 26}px`, animationDelay: `${i * 1.3}s` },
-      })),
-      stars: Array.from({ length: 40 }, (_, i) => ({
-        i,
-        style: { left: `${(i * 37.3) % 100}%`, top: `${4 + (i * 53.7) % 38}%`, animationDelay: `${(i % 7) * 0.6}s`, opacity: 0.3 + ((i * 13) % 7) / 10 },
-      })),
+      sure: false,
     }
   },
   computed: {
@@ -183,6 +165,7 @@ export default {
     },
     resetAll() {
       clearSave()
+      this.sure = false
       this.save = null
       this.nameInput = ''
       this.screen = 'name'
