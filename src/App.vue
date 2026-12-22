@@ -83,6 +83,10 @@
         <input v-model.trim="nameInput" maxlength="8" aria-label="이름" autocomplete="off" required>
         <button class="go" type="submit" :disabled="!nameInput">이름 바꾸기</button>
       </form>
+      <fieldset class="fonts">
+        <legend>글꼴</legend>
+        <label v-for="f in FONTS" :key="f.id" :class="f.id"><input v-model="font" type="radio" name="font" :value="f.id">{{ f.name }}</label>
+      </fieldset>
       <div class="reset">
         <button v-if="!sure" class="text" @click="sure = true">처음부터 다시 하기</button>
         <template v-else>
@@ -98,6 +102,7 @@
 <script>
 import charData from '../data/characters.json'
 import PorchScene from './PorchScene.vue'
+import { FONTS, loadFont, applyFont } from './font.js'
 import { startRain, stopRain } from './rain.js'
 import { newSave, requestBody, addExchange, fallbackReply, greeting, loadSave, writeSave, clearSave } from './engine.js'
 
@@ -127,6 +132,8 @@ export default {
       clock: '',
       clockTimer: null,
       sure: false,
+      FONTS,
+      font: loadFont(),
     }
   },
   computed: {
@@ -135,6 +142,9 @@ export default {
       return `portraits/${this.who}${f}.png`
     },
     isAct() { return /^\(.*\)$/.test(this.reply.line) },
+  },
+  watch: {
+    font: { immediate: true, handler(id) { applyFont(id) } },
   },
   mounted() {
     const tick = () => { this.clock = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' }).format(new Date()) }

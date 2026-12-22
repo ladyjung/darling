@@ -71,3 +71,16 @@ test('서버 함수: ANTHROPIC_API_KEY 가 있으면 Claude 를 쓴다', async (
   const refused = () => ({ messages: { create: async () => ({ stop_reason: 'refusal', content: [] }) } })
   assert.equal((await POST(req(), { env: { ANTHROPIC_API_KEY: 'a' }, makeClient: refused })).status, 204)
 })
+
+test('글꼴: 고른 글꼴이 저장되고 모르는 값이면 기본', async () => {
+  const { loadFont, applyFont } = await import('../src/font.js')
+  const m = new Map()
+  const storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }
+  const root = { dataset: {} }
+  assert.equal(loadFont(storage), 'hahmlet')
+  applyFont('pretendard', storage, root)
+  assert.equal(root.dataset.font, 'pretendard')
+  assert.equal(loadFont(storage), 'pretendard')
+  m.set('darling-font', 'x')
+  assert.equal(loadFont(storage), 'hahmlet')
+})

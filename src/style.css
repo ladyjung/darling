@@ -1,14 +1,19 @@
 /* 색은 배경 그림에서 뽑았다: 처마 그늘, 등불, 비 오는 정원 */
 :root {
+  color-scheme: dark;
   --shade: #120d0b;
   --ink: #f4e9d8;
   --soft: #c3b5a2;
   --lamp: #ffc46b;
   --rain: #7fb0ba;
-  --font: 'MaruBuri', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+  --font: 'Hahmlet', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
 }
-@font-face { font-family: 'MaruBuri'; font-weight: 400; font-display: swap; src: url('/fonts/MaruBuri-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'MaruBuri'; font-weight: 600; font-display: swap; src: url('/fonts/MaruBuri-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Hahmlet'; font-weight: 400; font-display: swap; src: url('/fonts/Hahmlet-400.woff2') format('woff2'); }
+@font-face { font-family: 'Hahmlet'; font-weight: 600; font-display: swap; src: url('/fonts/Hahmlet-600.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: swap; src: url('/fonts/Pretendard-400.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; font-display: swap; src: url('/fonts/Pretendard-600.woff2') format('woff2'); }
+/* 설정에서 고른 글꼴 (src/font.js) */
+[data-font='pretendard'] { --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -125,6 +130,12 @@ main { position: absolute; inset: 0; padding: 0 24px calc(28px + env(safe-area-i
 .note .met { font-size: 15px; margin-bottom: 8px; }
 .note li { display: flex; justify-content: space-between; gap: 16px; list-style: none; align-items: baseline; }
 .note li .text { flex: none; font-size: 14px; color: var(--soft); }
+.fonts { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 40px 0 0; padding: 0; border: 0; }
+.fonts legend { padding: 0; margin-bottom: 6px; color: var(--soft); font-size: 15px; }
+.fonts label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 20px; cursor: pointer; }
+.fonts input { width: 18px; height: 18px; margin: 0; accent-color: var(--lamp); }
+.fonts .hahmlet { font-family: 'Hahmlet'; }
+.fonts .pretendard { font-family: 'Pretendard'; }
 .reset { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .reset p { width: 100%; }
 

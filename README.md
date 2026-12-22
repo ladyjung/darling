@@ -30,7 +30,7 @@ npm test
 | `src/engine.js` | 저장(localStorage), 대화 기록, 첫인사 |
 | `src/PorchScene.vue` | 배경 그림, 등불 깜빡임, 빗줄기 |
 | `public/bg/` | 배경 그림(wide 는 PC, tall 은 모바일)과 비가 보이는 부분(`-rain`) |
-| `public/fonts/` | 마루 부리 (OFL 1.1). 바꾸려면 `src/style.css` 의 `--font` 와 `@font-face` |
+| `public/fonts/`, `src/font.js` | 설정에서 고르는 글꼴: 함렡(기본), 프리텐다드. 둘 다 OFL 1.1 |
 | `public/portraits/` | 어항에서 가져온 초상화와 표정 5종 |
 
 저장은 브라우저(localStorage)에만 된다. 대화 기록은 사람마다 최근 80마디, AI 에는 최근 16마디와 "나에 대해 기억하는 것" 20줄까지 보낸다.
